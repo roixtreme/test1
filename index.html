@@ -56,21 +56,22 @@ progress{width:100%;accent-color:var(--inf)}
 <h2 id="vtitle">Videos</h2>
 <p id="vstatus" class="meta" role="status"></p>
 <div id="vlist"></div>
-<div id="vadd">
+<div id="login" hidden>
+<p><label for="vkey">Owner key (GitHub token)</label><input id="vkey" type="password" autocomplete="off"></p>
+<button type="button" id="vin">Log in</button>
+</div>
+<div id="vadd" hidden>
 <p><label for="vname">Video title (optional)</label><input id="vname" type="text" maxlength="80"></p>
 <p><label for="vurl">YouTube link</label><input id="vurl" type="url" placeholder="https://youtu.be/..."></p>
-<button type="button" id="vlink">Add video</button>
-<p class="meta" style="margin:8px 0 0">Videos added here are saved in this browser only.</p>
+<div class="row"><button type="button" id="vlink">Add video</button><button type="button" id="vout">Log out</button></div>
 </div>
 </section>
 </main>
 <script>
-// Videos everyone sees. Add one line per video, for example:
-// {cls:"Hunter", title:"Pounce spots", url:"https://youtu.be/VIDEO_ID"},
-const VIDEOS=[
-  {cls:"Hunter", title:"Hunter guide", url:"https://www.youtube.com/watch?v=CLJOy486Ua0"},
-
-];
+// Owner settings: the GitHub repository that holds this app.
+const REPO="roixtreme/test1";
+// Shown until you save your first change (which creates videos.json).
+const START=[{cls:"Hunter",title:"Hunter guide",url:"https://www.youtube.com/watch?v=CLJOy486Ua0"}];
 const SI={
 Hunter:{desc:"A fast ambusher who leaps onto one survivor and claws them until a teammate steps in.",pros:["Very mobile, attacks from unexpected angles", "Big damage from long, high pounces", "Keeps damaging until freed"],cons:["Can be shoved out of the air", "Exposed while on top of a victim", "Weak against a tight group"],hp:250,role:"Pins one survivor",play:["Crouch to charge your lunge, then pounce.","Long pounces from height do bonus damage.","Attack from above or behind, while survivors are busy."],beat:["Listen for the growl before the pounce.","Shove him mid-air to stop the pounce.","If a teammate is pinned, shove or shoot him off at once."],miss:"Pouncing head-on at a survivor who is watching you."},
 Smoker:{desc:"A long-range attacker who grabs a survivor with his tongue and drags them toward him.",pros:["Attacks from far away", "Pulls survivors out of formation", "Can drag people off ledges or into danger"],cons:["Tongue can be cut or shot", "Easy to locate once he grabs", "Needs a clear line to the target"],hp:250,role:"Drags one survivor away",play:["Pull from somewhere high or far that is hard to reach.","Pick the straggler, or pull someone off a ledge.","Stay behind cover between pulls so you are not shot first."],beat:["Listen for the cough.","Shoot the Smoker or cut the tongue.","Shove a grabbed teammate to free them."],miss:"Pulling a survivor who is surrounded by the team."},
@@ -125,31 +126,69 @@ ${SKILLS.map((s,i)=>`<label><input type="checkbox" id="sk${i}" data-s="${i}" ${d
 <p class="meta" style="margin-top:10px">Your ticks are saved in this browser only.</p></div>`}
 $("view").innerHTML=h;
 $("vids").hidden=tab!==0;showVideos()}
-let added=[],shown="";
-try{const a=JSON.parse(localStorage.getItem("vc-videos"));if(Array.isArray(a))added=a}catch(e){}
+let videos=[],shown="",key="",busy=false,loaded=false;
+try{key=localStorage.getItem("vc-owner-key")||""}catch(e){}
 const say=t=>{$("vstatus").textContent=t};
-const store=()=>{try{localStorage.setItem("vc-videos",JSON.stringify(added))}catch(e){say("This browser could not save the video.")}};
 const ytId=u=>(u.trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/)||[])[1];
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function owner(){
+$("vadd").hidden=!key;
+$("login").hidden=!!key||location.hash!=="#owner"}
 function showVideos(){
-$("vtitle").textContent=cls+" videos";
-const mine=[...VIDEOS,...added].filter(v=>v.cls===cls&&ytId(String(v.url)));
-const key=cls+mine.map(v=>v.url+v.title).join();
-if(key===shown)return;shown=key;
+$("vtitle").textContent=cls+" videos";owner();
+const mine=videos.filter(v=>v.cls===cls&&ytId(String(v.url)));
+const id=cls+!!key+JSON.stringify(mine);
+if(!loaded||id===shown)return;shown=id;
 say(mine.length?"":"No "+cls+" videos yet.");
 $("vlist").replaceChildren(...mine.map(v=>{
 const box=el("div");box.className="vid";
 const f=el("iframe");f.src="https://www.youtube-nocookie.com/embed/"+ytId(v.url);f.title=v.title;f.loading="lazy";
 f.referrerPolicy="strict-origin-when-cross-origin";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
 const row=el("div");row.className="row";row.append(el("b",v.title));
-if(added.includes(v)){const d=el("button","Remove");d.type="button";
-d.onclick=()=>{added=added.filter(x=>x!==v);store();showVideos()};row.append(d)}
+if(key){const d=el("button","Remove");d.type="button";
+d.onclick=()=>{if(d.textContent==="Remove"){d.textContent="Click again to remove";return}
+change(list=>list.filter(x=>!(x.cls===v.cls&&x.url===v.url&&x.title===v.title)),"Remove video")};
+row.append(d)}
 box.append(f,row);return box}))}
-$("vlink").onclick=()=>{
-const url=$("vurl").value;
+const api=(opts)=>fetch("https://api.github.com/repos/"+REPO+"/contents/videos.json",{cache:"no-store",...opts,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+key}});
+async function readRepo(){
+const r=await api();
+if(r.status===404)return{list:START};
+if(!r.ok)throw r.status;
+const j=await r.json();
+const text=new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+return{list:JSON.parse(text),sha:j.sha}}
+async function load(){
+try{
+if(key)videos=(await readRepo()).list;
+else{const r=await fetch("videos.json?t="+Date.now(),{cache:"no-store"});
+if(r.status===404)videos=START;else if(r.ok)videos=await r.json();else throw r.status}
+if(!Array.isArray(videos))throw 0;
+loaded=true;shown="";showVideos()}
+catch(e){loaded=false;owner();say(key?"Could not read your videos. Check your key, or log out.":"Videos could not be loaded. Refresh the page.")}}
+async function change(edit,message){
+if(busy)return false;busy=true;say("Saving...");
+try{
+const {list,sha}=await readRepo();
+const next=edit(list);
+const bytes=new TextEncoder().encode(JSON.stringify(next,null,1));
+const r=await api({method:"PUT",body:JSON.stringify({message,sha,content:btoa(String.fromCharCode(...bytes))})});
+if(!r.ok)throw r.status;
+videos=next;loaded=true;shown="";showVideos();
+say("Saved. Visitors will see it in a minute or two.");return true}
+catch(e){say("Not saved. Check that your key is still valid and has Contents: Read and write for "+REPO+".");return false}
+finally{busy=false}}
+$("vlink").onclick=async()=>{
+const url=$("vurl").value.trim(),c=cls;
 if(!ytId(url))return say("That is not a YouTube video link. Paste the link from the Share button.");
-added.push({cls,url:url.trim(),title:$("vname").value.trim()||cls+" video"});
-$("vurl").value=$("vname").value="";store();showVideos()};
+const title=$("vname").value.trim()||c+" video";
+if(await change(list=>[...list,{cls:c,title,url}],"Add video"))$("vurl").value=$("vname").value=""};
+$("vin").onclick=async()=>{
+key=$("vkey").value.trim();if(!key)return;$("vkey").value="";
+try{localStorage.setItem("vc-owner-key",key)}catch(e){}
+say("Checking...");await load()};
+$("vout").onclick=()=>{key="";try{localStorage.removeItem("vc-owner-key")}catch(e){}load()};
+addEventListener("hashchange",owner);
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const [a,v]=b.dataset.a.split(":");
 if(a==="tab")tab=+v;if(a==="cls")cls=v;
 if(a==="pick")pick=pick.includes(v)?pick.filter(x=>x!==v):pick.length<4?[...pick,v]:pick;
@@ -158,8 +197,8 @@ if(a==="next"){qi++;chosen=null}if(a==="again"){qi=score=0;chosen=null}
 render()});
 document.addEventListener("change",e=>{const i=e.target.dataset.s;if(i===undefined)return;done[i]=e.target.checked;try{localStorage.setItem("vc-skills",JSON.stringify(done))}catch(x){}render();$("sk"+i).focus()});
 render();
+load();
 </script>
 
 </body>
 </html>
-
