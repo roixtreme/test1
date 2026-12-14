@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe Room Versus Coach</title>
+<meta name="claude:search" content="A Left 4 Dead 2 Versus trainer for new players. Read how to play and counter each special infected, plan team attacks, answer scenario drills and tick off skills. Dark safe-room style guide and quiz app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Permanent+Marker&display=swap">
+<style>
+/* layout: one column, tab bar, class picker rail above a two-column play/counter sheet */
+:root{--bg:#e9e7df;--panel:#f6f5f0;--fg:#1d211c;--mute:#596055;--line:#c6c4b8;--inf:#47701a;--sur:#a8321f;--on:#fff;
+--disp:'Permanent Marker',cursive;--head:'Barlow Condensed',sans-serif;--body:'Barlow',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121511;--panel:#1b201a;--fg:#e6e8de;--mute:#9ea594;--line:#333b30;--inf:#a6d650;--sur:#f0765c;--on:#121511;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121511;--panel:#1b201a;--fg:#e6e8de;--mute:#9ea594;--line:#333b30;--inf:#a6d650;--sur:#f0765c;--on:#121511;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
+main{max-width:860px;margin:auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(1.9rem,7vw,3rem)/1.15 var(--disp);color:var(--sur);margin:0}
+h2{font:700 1.7rem/1.1 var(--head);margin:0 0 8px}
+h3{font:700 1.15rem var(--head);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+p{margin:0 0 10px}ul{margin:0;padding-left:18px}li{margin-bottom:6px}
+.sub{color:var(--mute);margin:4px 0 20px}
+button{font:600 1rem var(--head);letter-spacing:.03em;background:var(--panel);color:var(--fg);border:1px solid var(--line);padding:8px 14px;border-radius:3px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--inf);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--inf);border-color:var(--inf);color:var(--on)}
+nav,.row{display:flex;flex-wrap:wrap;gap:6px}
+nav{border-bottom:3px solid var(--line);padding-bottom:10px;margin-bottom:20px}
+.sheet{background:var(--panel);border:1px solid var(--line);padding:18px;margin-top:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:14px}
+.two>div{min-width:0}
+.i h3{color:var(--inf)}.s h3{color:var(--sur)}
+.meta{color:var(--mute);font-variant-numeric:tabular-nums}
+.ans{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.ans button{text-align:left;font:500 1rem var(--body)}
+.ans button.ok{border:2px solid var(--inf)}.ans button.no{border:2px solid var(--sur)}
+input[type=text],input[type=url]{width:100%;font:inherit;padding:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:3px}
+#vadd{margin-top:14px}#vadd label{display:block;border:0;padding:0 0 4px}
+input[type=file]{max-width:100%}
+.vid{border-top:1px solid var(--line);padding:12px 0}
+.vid iframe{width:100%;aspect-ratio:16/9;border:0;background:#000;display:block;margin-bottom:8px}
+.vid a{color:var(--inf);font-weight:600}
+.vid .row{justify-content:space-between;align-items:center}
+label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:var(--inf);flex:none}
+progress{width:100%;accent-color:var(--inf)}
+</style>
+</head>
+<body>
+<main>
+<h1>Safe Room Versus Coach</h1>
+<p class="sub">Learn to play the infected, and to survive them, in Left 4 Dead 2.</p>
+<nav id="tabs"></nav>
+<section id="view"></section>
+<section id="vids" class="sheet">
+<h2 id="vtitle">Videos</h2>
+<p id="vstatus" class="meta" role="status"></p>
+<div id="vlist"></div>
+<div id="vadd">
+<p><label for="vname">Video title (optional)</label><input id="vname" type="text" maxlength="80"></p>
+<p><label for="vurl">YouTube link</label><input id="vurl" type="url" placeholder="https://youtu.be/..."></p>
+<button type="button" id="vlink">Add video</button>
+<p class="meta" style="margin:8px 0 0">Videos added here are saved in this browser only.</p>
+</div>
+</section>
+</main>
+<script>
+// Videos everyone sees. Add one line per video, for example:
+// {cls:"Hunter", title:"Pounce spots", url:"https://youtu.be/VIDEO_ID"},
+const VIDEOS=[
+];
+const SI={
+Hunter:{desc:"A fast ambusher who leaps onto one survivor and claws them until a teammate steps in.",pros:["Very mobile, attacks from unexpected angles", "Big damage from long, high pounces", "Keeps damaging until freed"],cons:["Can be shoved out of the air", "Exposed while on top of a victim", "Weak against a tight group"],hp:250,role:"Pins one survivor",play:["Crouch to charge your lunge, then pounce.","Long pounces from height do bonus damage.","Attack from above or behind, while survivors are busy."],beat:["Listen for the growl before the pounce.","Shove him mid-air to stop the pounce.","If a teammate is pinned, shove or shoot him off at once."],miss:"Pouncing head-on at a survivor who is watching you."},
+Smoker:{desc:"A long-range attacker who grabs a survivor with his tongue and drags them toward him.",pros:["Attacks from far away", "Pulls survivors out of formation", "Can drag people off ledges or into danger"],cons:["Tongue can be cut or shot", "Easy to locate once he grabs", "Needs a clear line to the target"],hp:250,role:"Drags one survivor away",play:["Pull from somewhere high or far that is hard to reach.","Pick the straggler, or pull someone off a ledge.","Stay behind cover between pulls so you are not shot first."],beat:["Listen for the cough.","Shoot the Smoker or cut the tongue.","Shove a grabbed teammate to free them."],miss:"Pulling a survivor who is surrounded by the team."},
+Boomer:{desc:"A slow, swollen infected whose bile blinds survivors and draws the common horde to them.",pros:["Can blind several survivors at once", "Calls a horde", "Sets up every teammate's attack"],cons:["Very low health", "Slow and noisy", "Does little damage on his own"],hp:50,role:"Blinds and calls the horde",play:["Hide around corners and doors.","Get close and vomit on as many as you can.","If your vomit is not ready, die next to them so you explode on them."],beat:["Listen for gurgling.","Shove him back first, then shoot from a distance.","After bile, stand together against a wall and shove."],miss:"Walking at survivors across open ground."},
+Spitter:{desc:"A support attacker who spits a pool of acid that burns anyone standing in it.",pros:["Forces survivors to move", "Devastating on pinned or downed targets", "Blocks narrow paths"],cons:["Fragile", "Easy to dodge in open space", "Must survive the wait for good timing"],hp:100,role:"Splits the team with acid",play:["Spit on a pinned or incapped survivor.","Use narrow places: ladders, doorways, the Tank fight.","Run away after spitting and wait for your next spawn."],beat:["Move out of the pool at once. Damage ramps up.","Do not stand bunched in tight spaces.","Kill her fast; she is fragile."],miss:"Spitting on an open area where everyone just steps aside."},
+Jockey:{desc:"A small infected who jumps onto a survivor's head and steers where they walk.",pros:["Moves victims into hazards", "Small and hard to hit", "Separates a survivor from the team"],cons:["Can be shoved before he lands", "Low damage without a hazard", "Loses his ride as soon as a teammate reacts"],hp:325,role:"Steers one survivor",play:["Jump on a survivor from the side or above.","Steer them into acid, off ledges or away from the team.","Pair with Boomer: blinded survivors struggle to save."],beat:["Listen for the laugh.","Shove him before he lands.","Shoot him off a ridden teammate quickly."],miss:"Riding toward the rest of the team."},
+Charger:{desc:"A heavy bruiser with one huge arm who rams through the team and slams one survivor.",pros:["High health", "Scatters groups", "Cannot be shoved"],cons:["Charge goes in a straight line", "Vulnerable if he misses", "Loud, so survivors get a warning"],hp:600,role:"Breaks groups apart",play:["Charge a bunched team to scatter them.","Carry someone off a drop or far from help.","Wait for them to enter a straight narrow path."],beat:["You cannot shove him. Step sideways.","Spread out in corridors.","A well-timed melee hit can kill him mid-charge."],miss:"Charging from very far, giving them time to dodge."},
+Tank:{desc:"A giant with huge health who controls the whole fight by punching and throwing rocks.",pros:["Enormous health", "Can incapacitate survivors quickly", "Turns props into weapons"],cons:["Big and easy to hit", "Fire keeps burning him down", "Control is lost if you stay away too long"],hp:"6000 in Versus",role:"Team wrecker",play:["Keep pressure on; hang back too long and you lose control.","Hit survivors with cars and other props.","Throw rocks when you cannot reach them."],beat:["Keep distance and keep shooting together.","Use fire. A burning Tank dies over time.","Stay away from cars and ledges."],miss:"Running into the open while still far away."}};
+const COMBOS=[
+["Boomer","Smoker","Boomer blinds the team, then Smoker pulls someone while they cannot see the tongue."],
+["Charger","Spitter","Charger pins one survivor, Spitter drops acid on the pin."],
+["Boomer","Hunter","Vomit first, Hunter pounces into the horde where saving is hard."],
+["Jockey","Spitter","Spit a pool, Jockey steers the victim through it."],
+["Charger","Smoker","Charger scatters the group, Smoker takes whoever ends up alone."],
+["Hunter","Jockey","Pin two survivors at once so only two are left to save."],
+["Boomer","Charger","Charge into a blinded, bunched team."],
+["Spitter","Smoker","Drag a survivor, then spit where they land."]];
+const Q=[
+["You spawn as Spitter. Your Charger is about to attack. When do you spit?",["Before he charges","After he pins someone","As soon as you see anyone"],1,"A pinned survivor cannot move out of the acid."],
+["A Boomer is right next to your team. What first?",["Shoot him","Shove him away, then shoot","Throw a pipe bomb"],1,"Shooting him up close covers your team in bile."],
+["You are Hunter and all four survivors are together and watching.",["Pounce the closest","Wait for your team or a distraction","Run in and scratch"],1,"Solo attacks on a ready team die for nothing."],
+["A Smoker and a Hunter have two teammates. The Hunter is mauling.",["Save the Hunter victim first","Keep walking","Heal yourself"],0,"A pounce does damage fast. Free that one, then the other."],
+["Your team has all spawns ready but one. Best move?",["Attack one by one as you spawn","Wait and attack together","Everyone go for the safe room"],1,"Coordinated hits leave nobody free to help."],
+["The Tank is coming and a pipe bomb is in your hands.",["Throw it at the Tank","Keep it for a horde","Drop it"],1,"A pipe bomb lures common infected, not the Tank. Use fire on him."],
+["You are Charger on a rooftop with a drop beside the path.",["Charge someone toward the drop","Punch from the front","Hide until the end"],0,"Carrying a survivor off a drop can take them out of the round."]];
+const SKILLS=["Call out which special infected you hear","Warn teammates before you attack as infected","Attack at the same time as a teammate","Shove a Boomer before shooting","Free a pinned teammate within two seconds","Deadstop a pouncing Hunter","Land a long pounce","Spit on a pinned survivor","Charge two or more survivors apart","Keep Tank control for a whole fight","Level a charging Charger with melee"];
+const TABS=["Infected","Team attacks","Drills","My skills"];
+let tab=0,cls="Hunter",pick=["Boomer","Smoker"],qi=0,score=0,chosen=null,done={};
+try{done=JSON.parse(localStorage.getItem("vc-skills"))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+const btn=(label,on,act)=>`<button aria-pressed="${on}" data-a="${act}">${label}</button>`;
+const list=a=>"<ul>"+a.map(x=>`<li>${x}</li>`).join("")+"</ul>";
+function render(){
+$("tabs").innerHTML=TABS.map((t,i)=>btn(t,i===tab,"tab:"+i)).join("");
+let h="";
+if(tab===0){const c=SI[cls];h=`<div class="row">${Object.keys(SI).map(n=>btn(n,n===cls,"cls:"+n)).join("")}</div>
+<div class="sheet"><h2>${cls}</h2><p class="meta">${c.role}. Health: ${c.hp}</p>
+<p>${c.desc}</p>
+<div class="two"><div class="i"><h3>Pros</h3>${list(c.pros)}</div><div class="s"><h3>Cons</h3>${list(c.cons)}</div></div>
+<div class="two"><div class="i"><h3>Playing as ${cls}</h3>${list(c.play)}</div><div class="s"><h3>Playing against</h3>${list(c.beat)}</div></div>
+<p style="margin:14px 0 0"><b>Common mistake:</b> ${c.miss}</p></div>`}
+if(tab===1){const hits=COMBOS.filter(c=>pick.includes(c[0])&&pick.includes(c[1]));
+h=`<p>Choose who is on your infected team (up to four).</p><div class="row">${Object.keys(SI).filter(n=>n!=="Tank").map(n=>btn(n,pick.includes(n),"pick:"+n)).join("")}</div>
+<div class="sheet"><h2>Your attack plans</h2>${hits.length?hits.map(c=>`<div class="i"><h3>${c[0]} + ${c[1]}</h3><p>${c[2]}</p></div>`).join(""):"<p>No listed combo for this pick. Add another class, and attack at the same moment.</p>"}</div>`}
+if(tab===2){if(qi>=Q.length)h=`<div class="sheet"><h2>You got ${score} of ${Q.length}</h2><p>Replay the drills until every answer feels obvious.</p><button data-a="again">Start again</button></div>`;
+else{const q=Q[qi];h=`<div class="sheet"><p class="meta">Drill ${qi+1} of ${Q.length}, score ${score}</p><h2>${q[0]}</h2>
+<div class="ans">${q[1].map((a,i)=>`<button data-a="ans:${i}" class="${chosen===null?"":i===q[2]?"ok":i===chosen?"no":""}">${a}${chosen===null?"":i===q[2]?" ✓":i===chosen?" ✗":""}</button>`).join("")}</div>
+${chosen===null?"":`<p role="status"><b>${chosen===q[2]?"Correct.":"Not quite."}</b> ${q[3]}</p><button data-a="next">Next drill</button>`}</div>`}}
+if(tab===3){const n=SKILLS.filter((s,i)=>done[i]).length;
+h=`<div class="sheet"><h2>${n} of ${SKILLS.length} skills practiced</h2><progress max="${SKILLS.length}" value="${n}"></progress>
+${SKILLS.map((s,i)=>`<label><input type="checkbox" id="sk${i}" data-s="${i}" ${done[i]?"checked":""}><span>${s}</span></label>`).join("")}
+<p class="meta" style="margin-top:10px">Your ticks are saved in this browser only.</p></div>`}
+$("view").innerHTML=h;
+$("vids").hidden=tab!==0;showVideos()}
+let added=[],shown="";
+try{const a=JSON.parse(localStorage.getItem("vc-videos"));if(Array.isArray(a))added=a}catch(e){}
+const say=t=>{$("vstatus").textContent=t};
+const store=()=>{try{localStorage.setItem("vc-videos",JSON.stringify(added))}catch(e){say("This browser could not save the video.")}};
+const ytId=u=>(u.trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/)||[])[1];
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function showVideos(){
+$("vtitle").textContent=cls+" videos";
+const mine=[...VIDEOS,...added].filter(v=>v.cls===cls&&ytId(String(v.url)));
+const key=cls+mine.map(v=>v.url+v.title).join();
+if(key===shown)return;shown=key;
+say(mine.length?"":"No "+cls+" videos yet.");
+$("vlist").replaceChildren(...mine.map(v=>{
+const box=el("div");box.className="vid";
+const f=el("iframe");f.src="https://www.youtube-nocookie.com/embed/"+ytId(v.url);f.title=v.title;f.loading="lazy";
+f.referrerPolicy="strict-origin-when-cross-origin";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
+const row=el("div");row.className="row";row.append(el("b",v.title));
+if(added.includes(v)){const d=el("button","Remove");d.type="button";
+d.onclick=()=>{added=added.filter(x=>x!==v);store();showVideos()};row.append(d)}
+box.append(f,row);return box}))}
+$("vlink").onclick=()=>{
+const url=$("vurl").value;
+if(!ytId(url))return say("That is not a YouTube video link. Paste the link from the Share button.");
+added.push({cls,url:url.trim(),title:$("vname").value.trim()||cls+" video"});
+$("vurl").value=$("vname").value="";store();showVideos()};
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const [a,v]=b.dataset.a.split(":");
+if(a==="tab")tab=+v;if(a==="cls")cls=v;
+if(a==="pick")pick=pick.includes(v)?pick.filter(x=>x!==v):pick.length<4?[...pick,v]:pick;
+if(a==="ans"&&chosen===null){chosen=+v;if(chosen===Q[qi][2])score++}
+if(a==="next"){qi++;chosen=null}if(a==="again"){qi=score=0;chosen=null}
+render()});
+document.addEventListener("change",e=>{const i=e.target.dataset.s;if(i===undefined)return;done[i]=e.target.checked;try{localStorage.setItem("vc-skills",JSON.stringify(done))}catch(x){}render();$("sk"+i).focus()});
+render();
+</script>
+
+</body>
+</html>
