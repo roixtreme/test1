@@ -6,13 +6,13 @@
 <title>Safe Room Versus Coach</title>
 <meta name="claude:search" content="A Left 4 Dead 2 Versus trainer for new players. Read how to play and counter each special infected, plan team attacks, answer scenario drills and tick off skills. Dark safe-room style guide and quiz app.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Permanent+Marker&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Rubik+Dirt&family=Staatliches&display=swap">
 <style>
 /* layout: one column, tab bar, class picker rail above a two-column play/counter sheet */
-:root{--bg:#e9e7df;--panel:#f6f5f0;--fg:#1d211c;--mute:#596055;--line:#c6c4b8;--inf:#47701a;--sur:#a8321f;--on:#fff;
---disp:'Permanent Marker',cursive;--head:'Barlow Condensed',sans-serif;--body:'Barlow',system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121511;--panel:#1b201a;--fg:#e6e8de;--mute:#9ea594;--line:#333b30;--inf:#a6d650;--sur:#f0765c;--on:#121511;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121511;--panel:#1b201a;--fg:#e6e8de;--mute:#9ea594;--line:#333b30;--inf:#a6d650;--sur:#f0765c;--on:#121511;color-scheme:dark}
+/* The title uses futurerot.ttf if you upload that file next to index.html; otherwise Rubik Dirt. */
+@font-face{font-family:'FutureRot';src:url('futurerot.ttf');font-display:swap}
+:root{--bg:#0b0a09;--panel:#171411;--fg:#e9e1cf;--mute:#a39a88;--line:#3d352b;--inf:#a9c43a;--sur:#e0392b;--on:#0b0a09;color-scheme:dark;
+--disp:'FutureRot','Rubik Dirt',Impact,sans-serif;--head:'Staatliches','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}
 body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
 main{max-width:860px;margin:auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -44,6 +44,20 @@ input[type=file]{max-width:100%}
 label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
 input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:var(--inf);flex:none}
 progress{width:100%;accent-color:var(--inf)}
+/* L4D2-inspired look */
+body{background:radial-gradient(ellipse 120% 60% at 50% -10%,#4a1c12 0,#1c100b 40%,var(--bg) 75%) fixed var(--bg);min-height:100vh}
+h1{font-size:clamp(2.4rem,9vw,4.6rem);line-height:1.05;text-transform:uppercase;text-align:center;color:var(--fg);text-shadow:3px 3px 0 #7a160f,0 0 28px #000}
+.sub{text-align:center;text-transform:uppercase;letter-spacing:.14em;font:1rem var(--head)}
+h2{font:400 2.2rem/1.1 var(--disp);text-transform:uppercase}
+h3{font:400 1.35rem var(--head);letter-spacing:.08em}
+button{font:400 1.15rem var(--head);letter-spacing:.08em;border-radius:0;border:1px solid var(--line);border-bottom-width:3px}
+button:hover{border-color:var(--sur)}
+nav,.row:first-child{justify-content:center}
+nav{border-bottom:2px solid #7a160f}
+nav button[aria-pressed="true"]{background:#a81f16;border-color:#e0392b;color:#fff6e6}
+.sheet{border-radius:0;border-top:4px solid #7a160f;box-shadow:0 14px 40px #0009}
+.ans button{font:500 1rem var(--body);letter-spacing:0}
+input[type=text],input[type=url],input[type=password]{width:100%;font:inherit;padding:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:0}
 </style>
 </head>
 <body>
