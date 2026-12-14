@@ -56,6 +56,7 @@ progress{width:100%;accent-color:var(--inf)}
 <h2 id="vtitle">Videos</h2>
 <p id="vstatus" class="meta" role="status"></p>
 <div id="vlist"></div>
+<p id="amsg" role="alert" style="color:var(--sur);font-weight:600" hidden></p>
 <div id="login" hidden>
 <p><label for="vkey">Owner key (GitHub token)</label><input id="vkey" type="password" autocomplete="off"></p>
 <button type="button" id="vin">Log in</button>
@@ -126,18 +127,34 @@ ${SKILLS.map((s,i)=>`<label><input type="checkbox" id="sk${i}" data-s="${i}" ${d
 <p class="meta" style="margin-top:10px">Your ticks are saved in this browser only.</p></div>`}
 $("view").innerHTML=h;
 $("vids").hidden=tab!==0;showVideos()}
-let videos=[],shown="",key="",busy=false,loaded=false;
+let videos=[],shown="",key="",busy=false,loaded=false,admin=false,denied=false;
 try{key=localStorage.getItem("vc-owner-key")||""}catch(e){}
 const say=t=>{$("vstatus").textContent=t};
 const ytId=u=>(u.trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})(?![\w-])/)||[])[1];
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
 function owner(){
-$("vadd").hidden=!key;
-$("login").hidden=!!key||location.hash!=="#owner"}
+$("vadd").hidden=!admin;
+$("login").hidden=admin||!(denied||location.hash==="#owner")}
+const warn=t=>{$("amsg").textContent=t;$("amsg").hidden=!t};
+const forget=()=>{key="";try{localStorage.removeItem("vc-owner-key")}catch(e){}};
+// Proves the key can write here without changing any file: it stores a tiny unused object.
+async function canWrite(){
+const r=await fetch("https://api.github.com/repos/"+REPO+"/git/blobs",{method:"POST",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+key},body:JSON.stringify({content:"check"})});
+return r.status}
+async function check(){
+admin=false;
+if(!key)return;
+let status=0;
+try{if(!/^[\x21-\x7e]+$/.test(key))status=401;else status=await canWrite()}catch(e){}
+if(status===201){admin=true;denied=false;warn("");return}
+denied=true;
+if(status===401){forget();warn("Access denied: this key is not valid or has expired. Only the owner can add or remove videos.")}
+else if(status===403||status===404){forget();warn("Access denied: this key cannot change "+REPO+". Only the owner can add or remove videos. If you are the owner, give the key Contents: Read and write.")}
+else warn("Could not check your key right now. Refresh the page to try again.")}
 function showVideos(){
 $("vtitle").textContent=cls+" videos";owner();
 const mine=videos.filter(v=>v.cls===cls&&ytId(String(v.url)));
-const id=cls+!!key+JSON.stringify(mine);
+const id=cls+admin+JSON.stringify(mine);
 if(!loaded||id===shown)return;shown=id;
 say(mine.length?"":"No "+cls+" videos yet.");
 $("vlist").replaceChildren(...mine.map(v=>{
@@ -145,7 +162,7 @@ const box=el("div");box.className="vid";
 const f=el("iframe");f.src="https://www.youtube-nocookie.com/embed/"+ytId(v.url);f.title=v.title;f.loading="lazy";
 f.referrerPolicy="strict-origin-when-cross-origin";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
 const row=el("div");row.className="row";row.append(el("b",v.title));
-if(key){const d=el("button","Remove");d.type="button";
+if(admin){const d=el("button","Remove");d.type="button";
 d.onclick=()=>{if(d.textContent==="Remove"){d.textContent="Click again to remove";return}
 change(list=>list.filter(x=>!(x.cls===v.cls&&x.url===v.url&&x.title===v.title)),"Remove video")};
 row.append(d)}
@@ -160,14 +177,15 @@ const text=new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g
 return{list:JSON.parse(text),sha:j.sha}}
 async function load(){
 try{
-if(key)videos=(await readRepo()).list;
+if(admin)videos=(await readRepo()).list;
 else{const r=await fetch("videos.json?t="+Date.now(),{cache:"no-store"});
 if(r.status===404)videos=START;else if(r.ok)videos=await r.json();else throw r.status}
 if(!Array.isArray(videos))throw 0;
 loaded=true;shown="";showVideos()}
-catch(e){loaded=false;owner();say(key?"Could not read your videos. Check your key, or log out.":"Videos could not be loaded. Refresh the page.")}}
+catch(e){loaded=false;owner();say("Videos could not be loaded. Refresh the page.")}}
+async function start(){await check();await load()}
 async function change(edit,message){
-if(busy)return false;busy=true;say("Saving...");
+if(busy||!admin){if(!admin)warn("Only the owner can add or remove videos.");return false}busy=true;say("Saving...");
 try{
 const {list,sha}=await readRepo();
 const next=edit(list);
@@ -186,8 +204,8 @@ if(await change(list=>[...list,{cls:c,title,url}],"Add video"))$("vurl").value=$
 $("vin").onclick=async()=>{
 key=$("vkey").value.trim();if(!key)return;$("vkey").value="";
 try{localStorage.setItem("vc-owner-key",key)}catch(e){}
-say("Checking...");await load()};
-$("vout").onclick=()=>{key="";try{localStorage.removeItem("vc-owner-key")}catch(e){}load()};
+warn("");say("Checking your key...");shown="";await start()};
+$("vout").onclick=()=>{forget();admin=denied=false;warn("");load()};
 addEventListener("hashchange",owner);
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const [a,v]=b.dataset.a.split(":");
 if(a==="tab")tab=+v;if(a==="cls")cls=v;
@@ -197,7 +215,7 @@ if(a==="next"){qi++;chosen=null}if(a==="again"){qi=score=0;chosen=null}
 render()});
 document.addEventListener("change",e=>{const i=e.target.dataset.s;if(i===undefined)return;done[i]=e.target.checked;try{localStorage.setItem("vc-skills",JSON.stringify(done))}catch(x){}render();$("sk"+i).focus()});
 render();
-load();
+start();
 </script>
 
 </body>
