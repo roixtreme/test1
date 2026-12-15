@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Versus Coach">
 <title>Safe Room Versus Coach</title>
 <meta name="claude:search" content="A Left 4 Dead 2 Versus trainer for new players. Read how to play and counter each special infected, plan team attacks, answer scenario drills and tick off skills. Dark safe-room style guide and quiz app.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -58,6 +61,24 @@ nav button[aria-pressed="true"]{background:#a81f16;border-color:#e0392b;color:#f
 .sheet{border-radius:0;border-top:4px solid #7a160f;box-shadow:0 14px 40px #0009}
 .ans button{font:500 1rem var(--body);letter-spacing:0}
 input[type=text],input[type=url],input[type=password]{width:100%;font:inherit;padding:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:0}
+/* Phones */
+button{touch-action:manipulation}
+@media (max-width:600px){
+main{padding-block:16px calc(92px + env(safe-area-inset-bottom,0px));padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+h1{font-size:2.3rem}
+.sub{font-size:.85rem;letter-spacing:.08em;margin-bottom:14px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg);border:0;border-top:2px solid #7a160f;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+#tabs button{min-height:52px;padding:4px;font-size:1rem;line-height:1.1;letter-spacing:.04em}
+#view>.row{display:grid;grid-template-columns:repeat(4,1fr)}
+#view>.row button{min-height:46px;padding:6px 2px;font-size:1.05rem;letter-spacing:.03em}
+.sheet{padding:14px;margin-top:10px}
+.two{grid-template-columns:1fr;gap:14px}
+.ans button,#vadd button,#login button,.vid button,[data-a="next"],[data-a="again"]{min-height:46px}
+#vadd .row button{flex:1}
+input[type=text],input[type=url],input[type=password]{min-height:46px;font-size:16px}
+label{padding:12px 0}
+input[type=checkbox]{width:24px;height:24px}
+}
 </style>
 </head>
 <body>
@@ -222,7 +243,7 @@ warn("");say("Checking your key...");shown="";await start()};
 $("vout").onclick=()=>{forget();admin=denied=false;warn("");load()};
 addEventListener("hashchange",owner);
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;const [a,v]=b.dataset.a.split(":");
-if(a==="tab")tab=+v;if(a==="cls")cls=v;
+if(a==="tab"){tab=+v;scrollTo(0,0)}if(a==="cls")cls=v;
 if(a==="pick")pick=pick.includes(v)?pick.filter(x=>x!==v):pick.length<4?[...pick,v]:pick;
 if(a==="ans"&&chosen===null){chosen=+v;if(chosen===Q[qi][2])score++}
 if(a==="next"){qi++;chosen=null}if(a==="again"){qi=score=0;chosen=null}
